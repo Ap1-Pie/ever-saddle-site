@@ -1,5 +1,91 @@
 [
  {
+  "id": "556",
+  "title": "Конкурное седло Germida Pegas",
+  "type": "конкурное",
+  "brand": "Гермида",
+  "model": "Пегас",
+  "sizeHorse": "28",
+  "condition": "хорошее",
+  "color": "черное",
+  "colorValues": [
+   "черное"
+  ],
+  "sizeRider": 17,
+  "sizeRiderValues": [
+   17
+  ],
+  "price": 60000,
+  "status": "available",
+  "article": "EVER0109",
+  "publishedAt": "27.11.2026",
+  "description": "Конкурное седло Germida Pegas\n\nСостояние: хорошее\nЦвет: черный\nВсаднику: 17\nПо лошади: 28\n\nРазмер указан по белорусскому стандарту. По престижу 31-32.",
+  "post": 556,
+  "photos": [
+   "assets/photos/556/1.jpg",
+   "assets/photos/556/2.jpg",
+   "assets/photos/556/3.jpg",
+   "assets/photos/556/4.jpg"
+  ]
+ },
+ {
+  "id": "552",
+  "title": "Конкурное седло Hemano",
+  "type": "конкурное",
+  "brand": "Hemano",
+  "sizeHorse": "33-34",
+  "condition": "хорошее",
+  "color": "черное",
+  "colorValues": [
+   "черное"
+  ],
+  "sizeRider": 17.5,
+  "sizeRiderValues": [
+   17.5
+  ],
+  "price": 150000,
+  "status": "available",
+  "article": "EVER0108",
+  "publishedAt": "27.11.2026",
+  "description": "Конкурное седло Hemano\n\nСостояние: хорошее\nЦвет: черный\nВсаднику: 17,5\nПо лошади: 33-34\n\nОчень удобное.",
+  "post": 552,
+  "photos": [
+   "assets/photos/552/1.jpg",
+   "assets/photos/552/2.jpg",
+   "assets/photos/552/3.jpg",
+   "assets/photos/552/4.jpg"
+  ]
+ },
+ {
+  "id": "548",
+  "title": "Выездковое седло MG Saddlery",
+  "type": "выездковое",
+  "brand": "MG Saddlery",
+  "sizeHorse": "32",
+  "condition": "хорошее",
+  "color": "черное",
+  "colorValues": [
+   "черное"
+  ],
+  "sizeRider": "17-17,5",
+  "sizeRiderValues": [
+   17,
+   17.5
+  ],
+  "price": 55000,
+  "status": "available",
+  "article": "EVER0107",
+  "publishedAt": "27.11.2026",
+  "description": "Выездковое седло MG Saddlery\n\nСостояние: хорошее\nЦвет: черный\nВсаднику: 17-17,5\nПо лошади: 32\n\nОтличный бюджетный вариант для заездки молодых лошадей. В наличии 2шт.",
+  "post": 548,
+  "photos": [
+   "assets/photos/548/1.jpg",
+   "assets/photos/548/2.jpg",
+   "assets/photos/548/3.jpg",
+   "assets/photos/548/4.jpg"
+  ]
+ },
+ {
   "id": "544",
   "title": "Выездковое седло Prestige Doge",
   "type": "выездковое",
