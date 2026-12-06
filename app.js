@@ -404,10 +404,10 @@ const REQUESTS = {
     outPhoto: 'Фото спины лошади пришлю следующим сообщением.',
     fields: [
       { key: 'saddles', type: 'textarea', label: 'Интересующие седла', out: 'Интересующие седла', placeholder: 'Артикул или название из каталога, например: EVER0098 - Конкурное седло GrandPrizo', required: true },
+      { key: 'budget', type: 'text', label: 'Бюджет', out: 'Бюджет', placeholder: 'Например, до 250 000 руб' },
       { key: 'district', type: 'text', label: 'Район или адрес выезда', out: 'Район/адрес', placeholder: 'Москва или МО', required: true },
       { key: 'stable', type: 'text', label: 'Название конюшни', out: 'Конюшня', placeholder: 'Если знаете' },
       { key: 'name', type: 'text', label: 'Ваше имя', out: 'Имя', placeholder: 'Как к вам обращаться' },
-      { key: 'phone', type: 'text', label: 'Телефон', out: 'Телефон', placeholder: '+7 999 123-45-67', inputmode: 'tel', required: true },
       { key: 'horseBreed', type: 'text', label: 'Порода лошади', out: 'Порода лошади', placeholder: 'Если знаете' },
       { key: 'horseAge', type: 'text', label: 'Возраст лошади', out: 'Возраст лошади', placeholder: 'Например, 8 лет' },
       { key: 'riderSize', type: 'text', label: 'Размер по всаднику', out: 'Размер по всаднику', placeholder: 'Например, 17,5' },
@@ -507,8 +507,6 @@ function validateRequest(root, cfg, values) {
     else if (f.key === 'price' && v) {
       const n = Number(v);
       if (!n || n <= 0) msg = 'Укажите цену цифрами';
-    } else if (f.key === 'phone' && v) {
-      if (v.replace(/\D/g, '').length < 10) msg = 'Проверьте номер - не хватает цифр';
     }
     field.classList.toggle('r-invalid', !!msg);
     err.hidden = !msg;
@@ -558,11 +556,6 @@ function wireRequestStatics(root) {
     // цена - только цифры, не длиннее 8 (как фильтр цены в шторке)
     if (field && field.dataset.key === 'price') {
       e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8);
-    }
-    // телефон: первая «9» получает «+7» - привычное автодополнение
-    // («8...» и «+...» не трогаем, валидатор их и так принимает)
-    if (field && field.dataset.key === 'phone' && e.target.value.startsWith('9')) {
-      e.target.value = '+7' + e.target.value;
     }
   });
 }
