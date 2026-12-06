@@ -1,5 +1,35 @@
 [
  {
+  "id": "560",
+  "title": "Выездковое седло Equipe Olympya",
+  "type": "выездковое",
+  "brand": "Equipe",
+  "model": "Olympya",
+  "sizeHorse": "32",
+  "condition": "хорошее",
+  "color": "черное",
+  "colorValues": [
+   "черное"
+  ],
+  "sizeRider": 17.5,
+  "sizeRiderValues": [
+   17.5
+  ],
+  "price": 230000,
+  "status": "available",
+  "article": "EVER0110",
+  "publishedAt": "02.12.2026",
+  "description": "Выездковое седло Equipe Olympya\n\nСостояние: хорошее\nЦвет: черный\nВсаднику: 17,5\nПо лошади: 32\n\nМонокрыло",
+  "post": 560,
+  "photos": [
+   "assets/photos/560/1.jpg",
+   "assets/photos/560/2.jpg",
+   "assets/photos/560/3.jpg",
+   "assets/photos/560/4.jpg",
+   "assets/photos/560/5.jpg"
+  ]
+ },
+ {
   "id": "556",
   "title": "Конкурное седло Germida Pegas",
   "type": "конкурное",
