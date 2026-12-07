@@ -7,12 +7,15 @@
 
 const TG = (window.Telegram && window.Telegram.WebApp) || null;
 const DM_URL = 'https://t.me/zabudte_menya';
+const BOT_URL = 'https://t.me/ever_saddle_bot'; // ?startapp=<id> открывает мини-апп сразу на карточке
 const isTelegram = !!(TG && TG.platform && TG.platform !== 'unknown');
 
 const fmtPrice = new Intl.NumberFormat('ru-RU');
 let saddles = [];
 
 const HEART_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+
+const SHARE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
 
 function plural(n) {
   const m10 = n % 10, m100 = n % 100;
@@ -908,6 +911,31 @@ function fieldRow(label, value) {
   return '<div class="s-row"><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>';
 }
 
+/* Шеринг карточки (брейншторм 04.11, п.3): получатель открывает t.me/бот?startapp=ID
+   и попадает сразу на карточку (start_param разбирается в loadCatalog) */
+function shareLink(s) {
+  return BOT_URL + '?startapp=' + encodeURIComponent(s.id);
+}
+
+function shareText(s) {
+  let text = s.title;
+  if (s.price !== undefined) text += ' - ' + fmtPrice.format(s.price) + ' руб';
+  return text;
+}
+
+function shareSaddle(s) {
+  haptic();
+  if (isTelegram) {
+    // нативный экран «поделиться» Телеграма: получатель выбирает чат, уходит готовое сообщение
+    TG.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(shareLink(s)) +
+      '&text=' + encodeURIComponent(shareText(s)));
+  } else if (navigator.share) {
+    navigator.share({ title: s.title, text: shareText(s), url: shareLink(s) }).catch(() => {});
+  } else {
+    copyText(shareLink(s)).then(ok => toast(ok ? 'Ссылка скопирована' : 'Не удалось скопировать'));
+  }
+}
+
 function saddleHtml(s) {
   const sold = s.status === 'sold';
   const reserved = s.status === 'reserved';
@@ -940,6 +968,7 @@ function saddleHtml(s) {
       '<div class="s-meta">' +
         '<button type="button" class="copy-article" id="copyArticle" aria-label="Скопировать артикул ' + esc(s.article || '') + '">' + esc(s.article || '') + '</button>' +
         (s.publishedAt ? '<span class="s-date">' + esc(s.publishedAt) + '</span>' : '') +
+        '<button type="button" class="share-btn" id="shareBtn" aria-label="Поделиться ссылкой на седло">' + SHARE_SVG + '</button>' +
       '</div>' +
       priceHtml(s, 's-price') +
       '<dl class="s-rows">' +
@@ -973,26 +1002,29 @@ function stopGalleryTracking() {
   if (galleryObserver) { galleryObserver.disconnect(); galleryObserver = null; }
 }
 
+/* Копирование в буфер с запасным путем для старых WebView Телеграма */
+async function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* WebView без разрешения */ }
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { /* ignore */ }
+  ta.remove();
+  return ok;
+}
+
 function wireCopyArticle() {
   const btn = document.getElementById('copyArticle');
   if (!btn || !btn.textContent) return;
   const article = btn.textContent;
   btn.addEventListener('click', async () => {
-    let ok = false;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      try { await navigator.clipboard.writeText(article); ok = true; } catch (e) { /* WebView без разрешения */ }
-    }
-    if (!ok) {
-      // запасной путь для старых WebView Телеграма
-      const ta = document.createElement('textarea');
-      ta.value = article;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { ok = document.execCommand('copy'); } catch (e) { /* ignore */ }
-      ta.remove();
-    }
+    const ok = await copyText(article);
     haptic();
     if (ok) {
       btn.textContent = 'Скопировано';
@@ -1103,6 +1135,8 @@ function openSaddle(id, pushHistory = true) {
   if (fitBtn) fitBtn.addEventListener('click', () => {
     openRequest('fitting', { saddles: (s.article ? s.article + ' - ' : '') + s.title });
   });
+  const shareBtn = document.getElementById('shareBtn');
+  if (shareBtn) shareBtn.addEventListener('click', () => shareSaddle(s));
   const back = document.getElementById('backBtn');
   if (back) back.addEventListener('click', backToCatalog);
   wireCopyArticle();
@@ -1184,6 +1218,15 @@ function wireApp() {
   wireViewerStatics();
 }
 
+/* Куда открыть апп на старте: #form=... (меню бота, ссылки из канала) -> карточка из hash
+   (прямая ссылка на сайт) -> карточка из start_param (шеринг t.me/бот?startapp=ID); null - каталог */
+function resolveEntry(hash, startParam) {
+  const formMatch = /^form=(sell|fitting)$/.exec(hash);
+  if (formMatch) return { form: formMatch[1] };
+  const saddle = saddles.find(x => x.id === hash) || saddles.find(x => x.id === startParam);
+  return { saddle: saddle || null };
+}
+
 async function loadCatalog() {
   const res = await fetch('data/saddles.json' + (window.ASSETS_V || ''));
   if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1196,13 +1239,13 @@ async function loadCatalog() {
   buildSheet(); // чипы фильтров строятся из данных каталога (после загрузки, не до)
   renderHeaderFav();
   const hash = decodeURIComponent(location.hash.slice(1));
-  const fromHash = saddles.find(x => x.id === hash);
-  // deep link #form=fitting|#sell - для кнопок меню бота и ссылок из канала
-  const formMatch = /^form=(sell|fitting)$/.exec(hash);
-  if (formMatch) {
+  // start_param - параметр из ссылки t.me/бот?startapp=ID (шеринг карточки, брейншторм 04.11)
+  const startParam = (TG && TG.initDataUnsafe && TG.initDataUnsafe.start_param) ? String(TG.initDataUnsafe.start_param) : '';
+  const entry = resolveEntry(hash, startParam);
+  if (entry.form) {
     renderCatalog();
-    openRequest(formMatch[1]);
-  } else if (fromHash) openSaddle(fromHash.id, false);
+    openRequest(entry.form);
+  } else if (entry.saddle) openSaddle(entry.saddle.id, false);
   else renderCatalog();
 }
 

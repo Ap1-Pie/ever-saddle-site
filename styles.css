@@ -143,6 +143,12 @@ body {
 }
 .s-meta .copy-article:active { opacity: .7; }
 .s-meta .s-date { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* «Поделиться» - иконка справа в строке артикула (шеринг карточки, брейншторм 04.11) */
+.s-meta .share-btn {
+  margin-left: auto; padding: 5px; border: none; border-radius: 8px;
+  background: none; color: var(--muted); cursor: pointer; display: inline-flex;
+}
+.s-meta .share-btn:active { opacity: .7; }
 .s-price { font-size: 16px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; margin-bottom: 12px; }
 .saddle-view.sold .s-price { color: var(--muted); }
 
