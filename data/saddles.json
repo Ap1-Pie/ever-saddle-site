@@ -454,7 +454,7 @@
    17
   ],
   "price": 85000,
-  "status": "available",
+  "status": "sold",
   "article": "EVER0095",
   "publishedAt": "21.10.2026",
   "comment": "Система сменных ленчиков. Комплекта нет",
@@ -484,7 +484,7 @@
    17
   ],
   "price": 145000,
-  "status": "available",
+  "status": "sold",
   "article": "EVER0094",
   "publishedAt": "21.10.2026",
   "description": "Конкурное седло Prestige GoldenStar\n\nСостояние: хорошее\nЦвет: черный\nВсаднику: 17\nПо лошади: 33-34",
@@ -514,7 +514,7 @@
    17.5
   ],
   "price": 260000,
-  "status": "available",
+  "status": "sold",
   "article": "EVER0093",
   "publishedAt": "21.10.2026",
   "description": "Выезковое седло Antares Cadence\n\nСостояние: хорошее\nЦвет: черный\nВсаднику: 17,5\nПо лошади: 33-34",
@@ -634,7 +634,7 @@
    17
   ],
   "price": 135000,
-  "status": "available",
+  "status": "sold",
   "article": "EVER0089",
   "publishedAt": "21.10.2026",
   "description": "Конкурное седло Prestige Sydney\n\nСостояние: хорошее\nЦвет: черный\nВсаднику: 17\nПо лошади: 32",
@@ -662,7 +662,7 @@
    17
   ],
   "price": 260000,
-  "status": "available",
+  "status": "sold",
   "article": "EVER0088",
   "publishedAt": "21.10.2026",
   "description": "Конкурное седло Erreplus JD\n\nСостояние: хорошее\nЦвет: коричневый\nВсаднику: 17\nПо лошади: 32-33",
