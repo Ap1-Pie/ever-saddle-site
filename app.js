@@ -59,6 +59,27 @@ const storage = {
   }
 };
 
+/* Общее хранилище настроек (брейншторм 04.11): Телеграм - CloudStorage, браузер - localStorage.
+   Избранное читает своим объектом storage выше - не трогаем */
+function kvGet(key) {
+  if (isTelegram) {
+    if (!TG.CloudStorage || !TG.CloudStorage.getItem) return Promise.resolve(null);
+    return new Promise(resolve => {
+      try {
+        TG.CloudStorage.getItem(key, (err, value) => resolve(err ? null : (value ?? null)));
+      } catch (e) { resolve(null); }
+    });
+  }
+  try { return Promise.resolve(localStorage.getItem(key)); } catch (e) { return Promise.resolve(null); }
+}
+
+function kvSet(key, value) {
+  try {
+    if (isTelegram) TG.CloudStorage?.setItem(key, value, () => {});
+    else localStorage.setItem(key, value);
+  } catch (e) { console.warn('Не сохранено: ' + key, e); }
+}
+
 function toggleFavorite(id) {
   if (favorites.has(id)) favorites.delete(id);
   else favorites.add(id);
@@ -141,19 +162,21 @@ function displayKey(v, field) {
   return field === 'sizeRider' ? v.replace('.', ',') : v;
 }
 
-function matchesExcept(s, skipKey) {
+/* f - состояние фильтров (по умолчанию текущее); сохраненный поиск матчит своей копией */
+function matchesExcept(s, skipKey, f) {
+  f = f || filters;
   for (const g of GROUPS) {
     if (g.key === skipKey) continue;
-    if (filters[g.key].size) {
+    if (f[g.key].size) {
       const vals = chipValues(s, g.field); // пусто = поле-прочерк, не матчится ни с чем
-      if (!vals.some(v => filters[g.key].has(v))) return false;
+      if (!vals.some(v => f[g.key].has(v))) return false;
     }
   }
-  if (filters.inStock && (s.status === 'sold' || s.status === 'reserved')) return false; // прочерк статуса = не продано = в наличии; забронированное тоже недоступно
-  if (filters.priceFrom !== null || filters.priceTo !== null) {
+  if (f.inStock && (s.status === 'sold' || s.status === 'reserved')) return false; // прочерк статуса = не продано = в наличии; забронированное тоже недоступно
+  if (f.priceFrom !== null || f.priceTo !== null) {
     if (s.price === undefined) return false;
-    if (filters.priceFrom !== null && s.price < filters.priceFrom) return false;
-    if (filters.priceTo !== null && s.price > filters.priceTo) return false;
+    if (f.priceFrom !== null && s.price < f.priceFrom) return false;
+    if (f.priceTo !== null && s.price > f.priceTo) return false;
   }
   return true;
 }
@@ -172,6 +195,48 @@ function activeFilterCount() {
   if (filters.priceFrom !== null || filters.priceTo !== null) n++;
   if (filters.inStock) n++;
   return n;
+}
+
+/* ---------- Сохранение фильтров между визитами (брейншторм 04.11, п.4) ----------
+   Телеграм - CloudStorage, браузер - localStorage. Чипы, исчезнувшие из каталога,
+   отбрасываются при восстановлении - иначе невидимый фильтр прячет сёдла, и снять
+   его из шторки нельзя. */
+
+let savedFilters = null; // JSON прошлого визита; применяется один раз после загрузки каталога
+
+function filtersToJSON(f) {
+  const data = {};
+  GROUPS.forEach(g => { data[g.key] = [...f[g.key]]; });
+  data.priceFrom = f.priceFrom;
+  data.priceTo = f.priceTo;
+  data.inStock = f.inStock;
+  return data;
+}
+
+/* restrict=true - выкинуть значения чипов, которых нет в текущем каталоге */
+function filtersFromJSON(data, restrict) {
+  const out = {};
+  GROUPS.forEach(g => {
+    const vals = Array.isArray(data[g.key]) ? data[g.key].map(String) : [];
+    if (restrict) {
+      const allowed = new Set(groupOptions(g.field));
+      out[g.key] = new Set(vals.filter(v => allowed.has(v)));
+    } else out[g.key] = new Set(vals);
+  });
+  const num = v => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : null;
+  out.priceFrom = num(data.priceFrom);
+  out.priceTo = num(data.priceTo);
+  out.inStock = !!data.inStock;
+  return out;
+}
+
+function saveFilters() {
+  kvSet('filters', JSON.stringify(filtersToJSON(filters)));
+}
+
+function applySavedFilters(data) {
+  if (!data) return;
+  Object.assign(filters, filtersFromJSON(data, true));
 }
 
 /* ---------- Шторка фильтров ---------- */
@@ -220,7 +285,11 @@ function buildSheet() {
         '<input type="checkbox" id="inStock">' +
         '<span class="knob"></span>' +
       '</label>' +
-    '</div>';
+    '</div>' +
+    // чек-лист покупки - рядом с гайдом по размеру (брейншторм 04.11, п.7)
+    '<button type="button" class="guide-link" id="checklistBtn">Как купить б/у седло?</button>' +
+    // сохраненный поиск - снапшот выдачи и «N новых» (брейншторм 04.11, п.6), содержимое рисует renderSavedSearch
+    '<div class="saved-search" id="savedSearchBox"></div>';
   root.innerHTML = html;
 
   if (!sheetWired) {
@@ -267,6 +336,22 @@ function buildSheet() {
     document.getElementById('sheetOverlay').classList.add('open');
     document.getElementById('guideSheet').classList.add('open');
   });
+  // чек-лист «Как купить б/у седло» (брейншторм 04.11, п.7); кнопка пересоздается с innerHTML - слушатель каждый раз
+  const checklistBtn = document.getElementById('checklistBtn');
+  if (checklistBtn) checklistBtn.addEventListener('click', () => {
+    closeSheets();
+    document.getElementById('sheetOverlay').classList.add('open');
+    document.getElementById('checklistSheet').classList.add('open');
+  });
+  // восстановленные фильтры показываем в полях шторки (брейншторм 04.11, п.4)
+  syncFilterInputs();
+}
+
+/* Поля цены и тумблер наличия - из объекта filters в DOM шторки */
+function syncFilterInputs() {
+  document.getElementById('priceFrom').value = filters.priceFrom === null ? '' : String(filters.priceFrom);
+  document.getElementById('priceTo').value = filters.priceTo === null ? '' : String(filters.priceTo);
+  document.getElementById('inStock').checked = filters.inStock;
 }
 
 function updateSheet() {
@@ -281,6 +366,7 @@ function updateSheet() {
 function openSheet() {
   updateSheet();
   refreshApplyBtn();
+  renderSavedSearch();
   document.getElementById('sheetOverlay').classList.add('open');
   document.getElementById('filterSheet').classList.add('open');
 }
@@ -294,6 +380,109 @@ function refreshAfterFilterChange() {
   updateSheet();
   refreshApplyBtn();
   renderCatalog();
+  saveFilters(); // фильтры переживают перезапуск (брейншторм 04.11, п.4)
+}
+
+/* ---------- Сохраненный поиск (брейншторм 04.11, п.6) ----------
+   Один поиск: снапшот выдачи по текущим фильтрам + сами фильтры. При следующем визите
+   считаем, сколько подходящих сёдел появилось сверх снапшота («пришло N сёдел»),
+   тост на старте + статус в шторке фильтров. */
+
+let savedSearch = null; // { filters: <форма filters с Set>, ids: [...], date: 'дд.мм.гггг' }
+
+function todayLabel() {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return dd + '.' + mm + '.' + d.getFullYear();
+}
+
+function saveCurrentSearch() {
+  // копия фильтров через JSON: Set-ы не должны быть общими с filters, иначе правки
+  // каталога фильтров после сохранения молча меняли бы сохраненный поиск
+  savedSearch = {
+    filters: filtersFromJSON(filtersToJSON(filters), false),
+    ids: visibleSaddles().map(s => s.id),
+    date: todayLabel()
+  };
+  kvSet('savedSearch', JSON.stringify({
+    filters: filtersToJSON(savedSearch.filters),
+    ids: savedSearch.ids,
+    date: savedSearch.date
+  }));
+}
+
+async function loadSavedSearch() {
+  const raw = await kvGet('savedSearch');
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data.ids)) return null;
+    return {
+      filters: filtersFromJSON(data.filters || {}, false),
+      ids: data.ids,
+      date: String(data.date || '')
+    };
+  } catch (e) { return null; }
+}
+
+function removeSavedSearch() {
+  savedSearch = null;
+  kvSet('savedSearch', ''); // пустая строка = записи нет (loadSavedSearch вернет null)
+}
+
+function savedSearchNewCount() {
+  if (!savedSearch) return 0;
+  const ids = new Set(savedSearch.ids);
+  return saddles.filter(s => !ids.has(s.id) && matchesExcept(s, null, savedSearch.filters)).length;
+}
+
+/* Содержимое блока в шторке фильтров; кнопки пересоздаются - слушатели при каждом рендере */
+function renderSavedSearch() {
+  const box = document.getElementById('savedSearchBox');
+  if (!box) return;
+  if (!savedSearch) {
+    box.innerHTML = '<button type="button" class="ss-save" id="ssSave">Сохранить текущий поиск</button>';
+  } else {
+    const n = savedSearchNewCount();
+    box.innerHTML =
+      '<div class="ss-info">Поиск от ' + esc(savedSearch.date) + ' - ' +
+        (n > 0 ? 'пришло ' + n + ' ' + plural(n) : 'новых нет') + '</div>' +
+      '<div class="ss-actions">' +
+        '<button type="button" class="ss-btn" id="ssShow">Показать</button>' +
+        '<button type="button" class="ss-btn" id="ssUpdate">Обновить</button>' +
+        '<button type="button" class="ss-remove" id="ssRemove" aria-label="Убрать сохраненный поиск">' + CLOSE_SVG + '</button>' +
+      '</div>';
+  }
+  const onSave = () => {
+    saveCurrentSearch();
+    renderSavedSearch();
+    toast('Поиск сохранен');
+  };
+  const save = document.getElementById('ssSave');
+  if (save) save.addEventListener('click', onSave);
+  const update = document.getElementById('ssUpdate');
+  if (update) update.addEventListener('click', onSave);
+  const show = document.getElementById('ssShow');
+  if (show) show.addEventListener('click', () => {
+    // применить сохраненные фильтры (чипы вне каталога отбрасываем, как при старте)
+    Object.assign(filters, filtersFromJSON(filtersToJSON(savedSearch.filters), true));
+    syncFilterInputs();
+    refreshAfterFilterChange();
+    closeSheets();
+  });
+  const remove = document.getElementById('ssRemove');
+  if (remove) remove.addEventListener('click', () => {
+    removeSavedSearch();
+    renderSavedSearch();
+    toast('Сохраненный поиск убран');
+  });
+}
+
+/* Тост о новых сёлах по сохраненному поиссу - только когда стартовый вход в каталог */
+function notifySavedSearch() {
+  const n = savedSearchNewCount();
+  if (n > 0) setTimeout(() => toast('По сохраненному поиссу пришло ' + n + ' ' + plural(n)), 600);
 }
 
 /* ---------- Сортировка каталога (идеи Ани №3 и №5) ---------- */
@@ -365,6 +554,8 @@ function closeSheets() {
   document.getElementById('sortSheet').classList.remove('open');
   document.getElementById('requestSheet').classList.remove('open');
   document.getElementById('guideSheet').classList.remove('open');
+  document.getElementById('checklistSheet').classList.remove('open');
+  document.getElementById('homeSheet').classList.remove('open');
 }
 
 /* ---------- Заявки: выездная примерка и приём седла (итерация 22) ---------- */
@@ -901,6 +1092,7 @@ function renderCatalog() {
   const badge = document.getElementById('filterBadge');
   badge.textContent = n;
   badge.hidden = n === 0;
+  syncHomeBanner(); // баннер ярлыка - в каталоге, не в карточке и не в избранном (брейншторм 04.11, п.5)
   if (favoritesMode) showBackButton(exitFavorites); // «Назад» вместо «Закрыть» в fullscreen
 }
 
@@ -1109,6 +1301,78 @@ function exitFavorites() {
   renderCatalog();
 }
 
+/* ---------- Ярлык на домашний экран (брейншторм 04.11, п.5) ----------
+   Нативного «добавить на экран» у мини-аппов нет: после 3 визитов показываем баннер,
+   он открывает шторку с шагами по платформе. Крестик прячет подсказку навсегда. */
+
+let homeHint = { visits: 0, closed: false };
+const HOME_HINT_AT = 3; // с какого визита показывать баннер («после 2-3 визита», брейншторм)
+
+/* ios / android / other: платформа Телеграма точнее, userAgent - запасной путь (браузер) */
+function platformOS() {
+  const p = TG ? TG.platform : null;
+  if (p === 'ios' || p === 'macos') return 'ios'; // macOS-Телеграм: в Safari тот же «На экран Домой»
+  if (p === 'android') return 'android';
+  if (p && p !== 'unknown') return 'other';
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+  if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
+  if (/android/i.test(ua)) return 'android';
+  return 'other';
+}
+
+/* Ссылка на каталог для внешнего браузера - адрес самого мини-аппа */
+function siteLink() {
+  return location.origin + location.pathname;
+}
+
+/* Очередной визит: +1 и сразу в хранилище, чтобы параллельные вкладки не потеряли счет */
+async function countVisit() {
+  let data = null;
+  try { data = JSON.parse(await kvGet('homeHint')); } catch (e) { /* мусор в хранилище - считаем заново */ }
+  homeHint = { visits: 0, closed: false, ...(data || {}) };
+  homeHint.visits++;
+  kvSet('homeHint', JSON.stringify(homeHint));
+}
+
+function syncHomeBanner() {
+  const os = platformOS();
+  const show = homeHint.visits >= HOME_HINT_AT && !homeHint.closed && os !== 'other' && !favoritesMode;
+  document.getElementById('homeBanner').hidden = !show;
+}
+
+function openHomeSheet() {
+  buildHomeSteps();
+  document.getElementById('sheetOverlay').classList.add('open');
+  document.getElementById('homeSheet').classList.add('open');
+}
+
+/* Шаги зависят от платформы; в Телеграме нужен лишний шаг - открыть каталог во внешнем браузере */
+function buildHomeSteps() {
+  const os = platformOS();
+  const steps = [];
+  if (isTelegram) steps.push('Нажмите «Открыть в браузере» ниже - каталог откроется в ' +
+    (os === 'ios' ? 'Safari' : 'системном браузере'));
+  if (os === 'ios') {
+    steps.push('Кнопка «Поделиться» - квадрат со стрелкой вверх, внизу экрана');
+    steps.push('Прокрутите список и нажмите «На экран “Домой”»');
+    steps.push('Подтвердите - ярлык появится среди приложений');
+  } else {
+    steps.push('Меню браузера - три точки в правом верхнем углу');
+    steps.push('«Добавить на главный экран» (или «Установить приложение»)');
+    steps.push('Подтвердите - ярлык появится на рабочем столе');
+  }
+  document.getElementById('homeSteps').innerHTML =
+    '<h3>Шаги</h3><ol>' + steps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
+    (isTelegram
+      ? '<button type="button" class="fit-btn" id="homeOpenBtn">Открыть в браузере</button>'
+      : '');
+  const openBtn = document.getElementById('homeOpenBtn');
+  if (openBtn) openBtn.addEventListener('click', () => {
+    try { TG.openLink(siteLink()); } catch (e) { /* старые клиенты без openLink */ }
+  });
+}
+
+
 /* ---------- Переходы ---------- */
 
 function openSaddle(id, pushHistory = true) {
@@ -1116,6 +1380,7 @@ function openSaddle(id, pushHistory = true) {
   if (!s) return;
   closeSheets();
   document.querySelector('.toolbar').style.display = 'none';
+  document.getElementById('homeBanner').hidden = true; // подсказка про ярлык не место в карточке
   document.getElementById('favToggle').hidden = true;
   document.getElementById('favBack').hidden = true;
   const favCard = document.getElementById('favCardBtn');
@@ -1215,6 +1480,19 @@ function wireApp() {
     closeSheets();
     openRequest('fitting');
   });
+  // кнопка в чек-листе покупки -> форма примерки (брейншторм 04.11, п.7)
+  document.getElementById('checklistFitBtn').addEventListener('click', () => {
+    closeSheets();
+    openRequest('fitting');
+  });
+  // баннер ярлыка на домашний экран (брейншторм 04.11, п.5)
+  document.getElementById('homeHowBtn').addEventListener('click', openHomeSheet);
+  document.getElementById('homeCloseBtn').addEventListener('click', () => {
+    homeHint.closed = true;
+    kvSet('homeHint', JSON.stringify(homeHint));
+    document.getElementById('homeBanner').hidden = true;
+    toast('Хорошо, больше не показываем');
+  });
   wireViewerStatics();
 }
 
@@ -1236,6 +1514,10 @@ async function loadCatalog() {
   const stale = favorites.size;
   favorites = new Set([...favorites].filter(id => validIds.has(id))); // лайки исчезнувших сёдел
   if (favorites.size !== stale) storage.save();
+  if (savedFilters) { // фильтры прошлого визита - один раз; повторная загрузка («Нет сети» -> «Попробовать еще раз») выбор не перезапишет
+    applySavedFilters(savedFilters);
+    savedFilters = null;
+  }
   buildSheet(); // чипы фильтров строятся из данных каталога (после загрузки, не до)
   renderHeaderFav();
   const hash = decodeURIComponent(location.hash.slice(1));
@@ -1246,7 +1528,10 @@ async function loadCatalog() {
     renderCatalog();
     openRequest(entry.form);
   } else if (entry.saddle) openSaddle(entry.saddle.id, false);
-  else renderCatalog();
+  else {
+    renderCatalog();
+    notifySavedSearch(); // новые сёдла по сохраненному поиссу - тост, только когда вход в каталог
+  }
 }
 
 function showLoadError() {
@@ -1293,6 +1578,11 @@ async function init() {
   }
   try { favorites = new Set(await storage.load()); }
   catch (e) { console.warn('Избранное не загружено', e); }
+  try { savedFilters = JSON.parse(await kvGet('filters')); } // JSON.parse(null) = null - сохраненных нет
+  catch (e) { console.warn('Фильтры не загружены', e); savedFilters = null; }
+  await countVisit(); // счетчик визитов для баннера ярлыка (брейншторм 04.11, п.5)
+  try { savedSearch = await loadSavedSearch(); }
+  catch (e) { console.warn('Сохраненный поиск не загружен', e); savedSearch = null; }
   wireApp();
   try {
     await loadCatalog();
