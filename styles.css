@@ -466,3 +466,9 @@ body.no-scroll { overflow: hidden; }
 
 /* Кнопки-шторы («На примерку», «Открыть в браузере») на всю ширину шторки */
 .sheet .fit-btn { display: block; width: 100%; margin-top: 4px; }
+
+/* Чек-лист «Как купить б/у седло» компактнее прочих шторок - на телефоне выглядел громоздким
+   (просьба Павла 17.12); прочие шторки не трогаем - их тексты утверждены раньше */
+#checklistSheet .guide { font-size: 12px; }
+#checklistSheet .guide h3 { font-size: 11px; }
+#checklistSheet .fit-btn { font-size: 13px; padding: 10px 0; }
