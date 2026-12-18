@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#F3F4F6">
   <title>Ever saddle</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css?v=46">
+  <link rel="stylesheet" href="styles.css?v=47">
 </head>
 <body>
   <div class="app">
@@ -72,6 +72,7 @@
     <!-- Шторка фильтров -->
     <div class="sheet-overlay" id="sheetOverlay"></div>
     <section class="sheet" id="filterSheet" aria-label="Фильтры каталога">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <h2 class="sheet-title">Фильтры</h2>
       <div id="filterGroups"></div>
       <div class="sheet-actions">
@@ -81,11 +82,13 @@
     </section>
     <!-- Мини-шторка сортировки -->
     <section class="sheet" id="sortSheet" aria-label="Сортировка каталога">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <h2 class="sheet-title">Сортировка</h2>
       <div id="sortOptions"></div>
     </section>
     <!-- Мини-шторка «Как понять свой размер» (инсайт 16, п.1): черновик, факты проверяет Анна -->
     <section class="sheet" id="guideSheet" aria-label="Как понять свой размер">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <h2 class="sheet-title">Как понять свой размер</h2>
       <div class="guide">
         <div>
@@ -119,6 +122,7 @@
     </section>
     <!-- Мини-шторка заявок (итерация 22): примерка чаще, поэтому первой -->
     <section class="sheet" id="requestSheet" aria-label="Заявки">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <h2 class="sheet-title">Заявки</h2>
       <div id="requestOptions">
         <button type="button" class="req-row" data-request="fitting">
@@ -140,6 +144,7 @@
     <!-- Мини-шторка «Как купить б/у седло» (брейншторм 04.11, п.7): факты выверены Анной 17.12;
          вход - ссылка в шторке фильтров -->
     <section class="sheet" id="checklistSheet" aria-label="Как купить б/у седло">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <h2 class="sheet-title">Как купить б/у седло</h2>
       <div class="guide">
         <div>
@@ -173,6 +178,7 @@
     </section>
     <!-- Мини-шторка «Ярлык на домашний экран» (брейншторм 04.11, п.5): шаги собирает JS по платформе -->
     <section class="sheet" id="homeSheet" aria-label="Ярлык на домашний экран">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <h2 class="sheet-title">Ярлык на домашний экран</h2>
       <div class="guide" id="homeSteps"></div>
     </section>
@@ -182,7 +188,7 @@
     <div class="request-view" id="requestView" aria-label="Форма заявки"></div>
   </div>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script>window.ASSETS_V = '?v=46';</script>
-  <script src="app.js?v=46"></script>
+  <script>window.ASSETS_V = '?v=47';</script>
+  <script src="app.js?v=47"></script>
 </body>
 </html>

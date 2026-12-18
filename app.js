@@ -84,7 +84,7 @@ function toggleFavorite(id) {
   if (favorites.has(id)) favorites.delete(id);
   else favorites.add(id);
   storage.save();
-  haptic();
+  haptic('tap');
   toast(favorites.has(id) ? 'Добавлено в избранное' : 'Убрано из избранного');
   renderHeaderFav();
   const cardBtn = document.getElementById('favCardBtn');
@@ -92,11 +92,17 @@ function toggleFavorite(id) {
   else renderCatalog();
 }
 
-function haptic() {
-  if (isTelegram && TG.HapticFeedback) TG.HapticFeedback.selectionChanged();
+/* Семантичная хаптика (официальные рекомендации Telegram): 'tap' - нажатие
+   (impactOccurred, на старых клиентах - selectionChanged), без аргумента -
+   смена выбора в пикерах (чипы, сортировка) */
+function haptic(kind) {
+  if (!isTelegram || !TG.HapticFeedback) return;
+  if (kind === 'tap' && TG.HapticFeedback.impactOccurred) TG.HapticFeedback.impactOccurred('light');
+  else TG.HapticFeedback.selectionChanged();
 }
 
-/* Toast (итерация 25): короткое подтверждение внизу экрана, исчезает само */
+/* Toast (итерация 25): короткое подтверждение внизу экрана, исчезает само.
+   role="status" - чтобы экранные дикторы читали подтверждения (паттерн MD3/ARIA) */
 let toastTimer = null;
 function toast(text) {
   let el = document.getElementById('toast');
@@ -104,12 +110,13 @@ function toast(text) {
     el = document.createElement('div');
     el.id = 'toast';
     el.className = 'toast';
+    el.setAttribute('role', 'status');
     document.body.appendChild(el);
   }
   el.textContent = text;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
 function renderHeaderFav() {
@@ -300,18 +307,11 @@ function buildSheet() {
       const set = filters[chip.dataset.group];
       const v = chip.dataset.value;
       if (set.has(v)) set.delete(v); else set.add(v);
+      haptic(); // смена выбора - selectionChanged (официальная семантика)
       refreshAfterFilterChange();
     });
     document.getElementById('applyBtn').addEventListener('click', closeSheets);
-    document.getElementById('resetBtn').addEventListener('click', () => {
-      GROUPS.forEach(g => filters[g.key].clear());
-      filters.priceFrom = filters.priceTo = null;
-      filters.inStock = false;
-      document.getElementById('priceFrom').value = '';
-      document.getElementById('priceTo').value = '';
-      document.getElementById('inStock').checked = false;
-      refreshAfterFilterChange();
-    });
+    document.getElementById('resetBtn').addEventListener('click', resetFilters);
     document.getElementById('filterBtn').addEventListener('click', openSheet);
     document.getElementById('sheetOverlay').addEventListener('click', closeSheets);
   }
@@ -381,6 +381,18 @@ function refreshAfterFilterChange() {
   refreshApplyBtn();
   renderCatalog();
   saveFilters(); // фильтры переживают перезапуск (брейншторм 04.11, п.4)
+}
+
+/* Полный сброс фильтров: кнопка в шторке и пустая выдача каталога (паттерн
+   no-results из Baymard: пустое состояние - развилка, а не тупик) */
+function resetFilters() {
+  GROUPS.forEach(g => filters[g.key].clear());
+  filters.priceFrom = filters.priceTo = null;
+  filters.inStock = false;
+  document.getElementById('priceFrom').value = '';
+  document.getElementById('priceTo').value = '';
+  document.getElementById('inStock').checked = false;
+  refreshAfterFilterChange();
 }
 
 /* ---------- Сохраненный поиск (брейншторм 04.11, п.6) ----------
@@ -675,6 +687,26 @@ function notify(kind) {
   }
 }
 
+/* Подтверждение закрытия аппа (Bot API 6.2): набранный в заявке текст не
+   потеряется при случайном свайпе вниз или закрытии мини-аппа */
+function setClosingConfirm(on) {
+  if (!isTelegram) return;
+  try {
+    if (on && TG.enableClosingConfirmation) TG.enableClosingConfirmation();
+    if (!on && TG.disableClosingConfirmation) TG.disableClosingConfirmation();
+  } catch (e) { /* старые клиенты */ }
+}
+
+/* Вертикальные свайпы Телеграма (закрыть/свернуть) не должны перехватывать
+   жесты просмотра фото: зум и панорамирование (Bot API 7.7) */
+function setVerticalSwipes(on) {
+  if (!isTelegram || !TG.isVersionAtLeast || !TG.isVersionAtLeast('7.7')) return;
+  try {
+    if (on && TG.enableVerticalSwipes) TG.enableVerticalSwipes();
+    if (!on && TG.disableVerticalSwipes) TG.disableVerticalSwipes();
+  } catch (e) { /* старые клиенты */ }
+}
+
 function collectRequestValues(root, cfg) {
   const values = {};
   cfg.fields.forEach(f => {
@@ -787,8 +819,9 @@ function openRequest(kind, prefill) {
   root.classList.add('open');
   document.body.classList.add('no-scroll');
   wireRequest(root, cfg);
+  setClosingConfirm(true); // защита набранного текста от случайного закрытия
   showBackButton(closeRequest);
-  haptic();
+  haptic('tap');
 }
 
 function closeRequest() {
@@ -796,6 +829,7 @@ function closeRequest() {
   root.classList.remove('open');
   root.innerHTML = '';
   document.body.classList.remove('no-scroll');
+  setClosingConfirm(false); // форма закрыта - можно закрывать апп без диалога
   if (document.querySelector('.saddle-view')) setupTelegramButtons(); // карточка под формой
   else hideBackButton();
 }
@@ -871,7 +905,8 @@ function openPhotoViewer(s, startIdx) {
   wireViewerTrack(track);
   releaseTelegramButtons(); // нативные кнопки не должны висеть поверх фото
   showBackButton(backToCatalog); // первый «назад» закрывает просмотр
-  haptic();
+  setVerticalSwipes(false); // свайп вниз при зуме не должен сворачивать апп
+  haptic('tap');
 }
 
 function wireViewerTrack(track) {
@@ -986,6 +1021,7 @@ function closeViewer() {
   root.classList.remove('open');
   root.innerHTML = '';
   document.body.classList.remove('no-scroll');
+  setVerticalSwipes(true); // возвращаем жесты Телеграма
   if (document.querySelector('.saddle-view')) setupTelegramButtons(); // карточка под вьювером
 }
 /* ---------- Каталог ---------- */
@@ -1078,10 +1114,12 @@ function renderCatalog() {
   let list, empty = null;
   if (favoritesMode) {
     list = sortList(favoritesList());
-    if (list.length === 0) empty = EMPTY_FAV_SVG + '<h3>Пока пусто</h3><p>Нажмите на сердце у седла в каталоге - оно появится здесь</p>';
+    if (list.length === 0) empty = EMPTY_FAV_SVG + '<h3>Пока пусто</h3><p>Нажмите на сердце у седла в каталоге - оно появится здесь</p>' +
+      '<button type="button" class="empty-btn" data-action="to-catalog">Перейти в каталог</button>';
   } else {
     list = sortList(visibleSaddles());
-    if (list.length === 0) empty = EMPTY_SEARCH_SVG + '<h3>Ничего не нашлось</h3><p>Попробуйте сбросить фильтры или выбрать другие значения</p>';
+    if (list.length === 0) empty = EMPTY_SEARCH_SVG + '<h3>Ничего не нашлось</h3><p>Попробуйте сбросить фильтры или выбрать другие значения</p>' +
+      '<button type="button" class="empty-btn" data-action="reset-filters">Сбросить фильтры</button>';
   }
   grid.innerHTML = empty
     ? '<div class="empty">' + empty + '</div>'
@@ -1116,7 +1154,7 @@ function shareText(s) {
 }
 
 function shareSaddle(s) {
-  haptic();
+  haptic('tap');
   if (isTelegram) {
     // нативный экран «поделиться» Телеграма: получатель выбирает чат, уходит готовое сообщение
     TG.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(shareLink(s)) +
@@ -1445,6 +1483,12 @@ function skeletonHtml() {
 function wireApp() {
   const grid = document.getElementById('grid');
   grid.addEventListener('click', (e) => {
+    const emptyBtn = e.target.closest('.empty-btn');
+    if (emptyBtn) { // пустая выдача: сбросить фильтры / вернуться в каталог
+      if (emptyBtn.dataset.action === 'to-catalog') exitFavorites();
+      else resetFilters();
+      return;
+    }
     const favBtn = e.target.closest('.fav-btn');
     if (favBtn && favBtn.dataset.fav) {
       e.stopPropagation();
@@ -1536,6 +1580,7 @@ async function loadCatalog() {
 
 function showLoadError() {
   // Экран «Нет сети» (итерация 25): кнопка повторяет загрузку, не перезагружая апп
+  notify('error'); // тактильный сигнал неудачи (паттерн error-haptic из MD3/TMA)
   const grid = document.getElementById('grid');
   grid.innerHTML = '<div class="state">' +
     '<p class="state-title">Нет сети</p>' +

@@ -80,6 +80,7 @@ body {
 .card .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .card.sold .photo { filter: grayscale(1) brightness(.55); }
 .card.reserved .photo { filter: saturate(.55) brightness(.8); } /* бронь: фото видно, но приглушено */
+.card:active .photo img { opacity: .85; } /* отклик нажатия - идиома .sim-card (NN/g: триггер -> отклик) */
 .sold-tag {
   position: absolute; top: 8px; left: 8px;
   background: var(--sold); color: #FFFFFF;
@@ -187,6 +188,8 @@ body {
   transform: translateY(100%); pointer-events: none; transition: transform .25s ease;
 }
 .sheet.open { transform: none; pointer-events: auto; }
+/* Ручка шторки: аффорданс «лист снизу» - как у нативных шторок Телеграма */
+.sheet-grabber { width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 14px; }
 
 .sheet-title { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: 17px; margin-bottom: 4px; }
 
@@ -286,6 +289,13 @@ body.no-scroll { overflow: hidden; }
 .empty svg { color: var(--line); margin-bottom: 8px; }
 .empty h3 { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: 17px; color: var(--text); margin-bottom: 6px; }
 .empty p { font-size: 13px; line-height: 1.45; margin: 0; }
+/* Пустое состояние - развилка, а не тупик (Baymard no-results): кнопка действия */
+.empty-btn {
+  margin-top: 16px; padding: 11px 22px; border: none; border-radius: 10px;
+  background: var(--accent); color: var(--on-accent);
+  font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.empty-btn:active { filter: brightness(.92); }
 
 @media (max-width: 340px) { .grid { gap: 8px; } }
 
@@ -420,6 +430,13 @@ body.no-scroll { overflow: hidden; }
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 70;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Системная настройка «меньше движения» (prefers-reduced-motion): без shimmer
+   и анимаций перемещения - состояние меняется мгновенно */
+@media (prefers-reduced-motion: reduce) {
+  .skel .photo::after, .skel-line::after { animation: none; }
+  .sheet, .sheet-overlay, .toast, .dots .dot { transition: none; }
+}
 
 /* ---------- Сохраненный поиск (брейншторм 04.11, п.6) и ярлык (п.5) ---------- */
 
