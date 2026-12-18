@@ -1,5 +1,120 @@
 [
  {
+  "id": "576",
+  "title": "Выездковое седло CWD SE24",
+  "type": "выездковое",
+  "brand": "CWD",
+  "model": "SE24",
+  "sizeHorse": "33",
+  "condition": "хорошее",
+  "color": "коричневое",
+  "colorValues": [
+   "коричневое"
+  ],
+  "sizeRider": 18,
+  "sizeRiderValues": [
+   18
+  ],
+  "price": 200000,
+  "status": "available",
+  "article": "EVER0114",
+  "publishedAt": "17.12.2026",
+  "description": "Выездковое седло CWD SE24\n\nСостояние: хорошее\nЦвет: коричневый\nВсаднику: 18\nПо лошади: 33\n\nПродается в сборе с оригинальной подпругой CWD в цвет. Возможен торг без примерки.",
+  "post": 576,
+  "photos": [
+   "assets/photos/576/1.jpg",
+   "assets/photos/576/2.jpg",
+   "assets/photos/576/3.jpg",
+   "assets/photos/576/4.jpg"
+  ]
+ },
+ {
+  "id": "572",
+  "title": "Выездковое седло Devoucoux Mendia",
+  "type": "выездковое",
+  "brand": "Devoucoux",
+  "model": "Mendia",
+  "sizeHorse": "33",
+  "condition": "хорошее",
+  "color": "черное",
+  "colorValues": [
+   "черное"
+  ],
+  "sizeRider": 18,
+  "sizeRiderValues": [
+   18
+  ],
+  "price": 200000,
+  "status": "available",
+  "article": "EVER0113",
+  "publishedAt": "17.12.2026",
+  "description": "Выездковое седло Devoucoux Mendia\n\nСостояние: хорошее\nЦвет: черный\nВсаднику: 18\nПо лошади: 33\n\nВозможен торг без примерки",
+  "post": 572,
+  "photos": [
+   "assets/photos/572/1.jpg",
+   "assets/photos/572/2.jpg",
+   "assets/photos/572/3.jpg",
+   "assets/photos/572/4.jpg"
+  ]
+ },
+ {
+  "id": "568",
+  "title": "Выездковое седло Euroriding Luxor",
+  "type": "выездковое",
+  "brand": "Euroriding",
+  "model": "Luxor",
+  "sizeHorse": "33",
+  "condition": "хорошее",
+  "color": "черное",
+  "colorValues": [
+   "черное"
+  ],
+  "sizeRider": 17,
+  "sizeRiderValues": [
+   17
+  ],
+  "price": 90000,
+  "status": "available",
+  "article": "EVER0112",
+  "publishedAt": "17.12.2026",
+  "description": "Выездковое седло Euroriding Luxor\n\nСостояние: хорошее\nЦвет: черный\nВсаднику: 17\nПо лошади: 33\n\nВозможен торг без примерки",
+  "post": 568,
+  "photos": [
+   "assets/photos/568/1.jpg",
+   "assets/photos/568/2.jpg",
+   "assets/photos/568/3.jpg",
+   "assets/photos/568/4.jpg"
+  ]
+ },
+ {
+  "id": "565",
+  "title": "Конкурное седло Prestige Venezia",
+  "type": "конкурное",
+  "brand": "Prestige",
+  "model": "Venezia",
+  "sizeHorse": "31-32",
+  "condition": "хорошее",
+  "color": "черное",
+  "colorValues": [
+   "черное"
+  ],
+  "sizeRider": 17,
+  "sizeRiderValues": [
+   17
+  ],
+  "price": 120000,
+  "status": "available",
+  "article": "EVER0111",
+  "publishedAt": "17.12.2026",
+  "description": "Конкурное седло Prestige Venezia\n\nСостояние: хорошее\nЦвет: черный\nВсаднику: 17\nПо лошади: 31-32\n\nВозможен торг без примерки",
+  "post": 565,
+  "photos": [
+   "assets/photos/565/1.jpg",
+   "assets/photos/565/2.jpg",
+   "assets/photos/565/3.jpg"
+  ]
+ },
+ {
   "id": "560",
   "title": "Выездковое седло Equipe Olympya",
   "type": "выездковое",
