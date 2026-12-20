@@ -1,5 +1,34 @@
 [
  {
+  "id": "580",
+  "title": "Конкурное седло luc childeric",
+  "type": "конкурное",
+  "brand": "Luc Childeric",
+  "sizeHorse": "33",
+  "condition": "отличное",
+  "color": "коричневое",
+  "colorValues": [
+   "коричневое"
+  ],
+  "sizeRider": "16,5-17",
+  "sizeRiderValues": [
+   16.5,
+   17
+  ],
+  "price": 210000,
+  "status": "available",
+  "article": "EVER0115",
+  "publishedAt": "19.12.2026",
+  "description": "Конкурное седло luc childeric\n\nСостояние: отличное\nЦвет: коричневый\nВсаднику: 16,5-17\nПо лошади: 33\n\nОчень удобное, классическое седло,цепкая липучая кожа.Подойдет для невысокого всадника.",
+  "post": 580,
+  "photos": [
+   "assets/photos/580/1.jpg",
+   "assets/photos/580/2.jpg",
+   "assets/photos/580/3.jpg",
+   "assets/photos/580/4.jpg"
+  ]
+ },
+ {
   "id": "576",
   "title": "Выездковое седло CWD SE24",
   "type": "выездковое",
