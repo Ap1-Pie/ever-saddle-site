@@ -1,5 +1,35 @@
 [
  {
+  "id": "585",
+  "title": "Выездковое седло Equipe Emporio",
+  "type": "выездковое",
+  "brand": "Equipe",
+  "model": "Emporio",
+  "sizeHorse": "33",
+  "condition": "идеальное",
+  "color": "черное",
+  "colorValues": [
+   "черное"
+  ],
+  "sizeRider": 17,
+  "sizeRiderValues": [
+   17
+  ],
+  "price": 180000,
+  "status": "available",
+  "article": "EVER0116",
+  "publishedAt": "22.12.2026",
+  "description": "Выездковое седло Equipe Emporio\n\nСостояние: идеальное\nЦвет: черный\nВсаднику: 17\nПо лошади: 33\n\nМаркировка 17N +2+2\nШирокие плечи",
+  "post": 585,
+  "photos": [
+   "assets/photos/585/1.jpg",
+   "assets/photos/585/2.jpg",
+   "assets/photos/585/3.jpg",
+   "assets/photos/585/4.jpg",
+   "assets/photos/585/5.jpg"
+  ]
+ },
+ {
   "id": "580",
   "title": "Конкурное седло luc childeric",
   "type": "конкурное",
